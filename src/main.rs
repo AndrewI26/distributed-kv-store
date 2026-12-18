@@ -14,7 +14,7 @@ fn main() -> std::io::Result<()> {
         }
     }
 
-    let mut store: HashMap<String, String> = HashMap::new();
+    let mut store = kvstore::KVStore::from([]);
 
     let listener = TcpListener::bind(std::format!("localhost:{}", port))?;
 
@@ -33,9 +33,32 @@ fn main() -> std::io::Result<()> {
         }
 
         match tokens.as_slice() {
-            ["GET", key] => todo!(),
-            ["SET", key, value] => todo!(),
-            _ =>   stream.write_all(format!("ERROR Unknown command: {command}\n").as_bytes())?;,
+            ["GET", key] => match store.get(key) {
+                Some(v) => stream.write_all(format!("OK {v}\n").as_bytes())?,
+                None => stream.write_all(b"NOT_FOUND\n")?,
+            },
+            ["GET"] => {
+                stream.write_all(b"ERROR Missing key\n")?;
+            }
+            ["SET", key, value] => {
+                store.set(key.to_string(), value.to_string());
+                stream.write_all(b"OK\n")?;
+            }
+            ["SET"] => {
+                stream.write_all(b"ERROR Expected key and value\n")?;
+            }
+            ["GET", ..] => {
+                stream.write_all(b"ERROR GET expects one argument\n")?;
+            }
+            ["SET", ..] => {
+                stream.write_all(b"ERROR SET expects two arguments\n")?;
+            }
+            [command, ..] => {
+                stream.write_all(format!("ERROR Unknown command: {command}\n").as_bytes())?;
+            }
+            _ => {
+                stream.write_all(format!("ERROR Failed to parse input\n").as_bytes())?;
+            }
         }
 
         match tokens.get(0).copied() {
