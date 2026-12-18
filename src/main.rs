@@ -77,7 +77,7 @@ fn main() -> std::io::Result<()> {
                     stream.write_all(b"ERROR Expected key and value\n")?;
                     continue;
                 };
-                store.set(key.to_string(), value.to_string());
+                let _ = store.set(key.to_string(), value.to_string());
                 stream.write_all(b"OK\n")?;
             }
             Some(command) => {
