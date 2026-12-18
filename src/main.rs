@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 mod kvstore;
@@ -78,7 +77,7 @@ fn main() -> std::io::Result<()> {
                     stream.write_all(b"ERROR Expected key and value\n")?;
                     continue;
                 };
-                store.insert(key.to_string(), value.to_string());
+                store.set(key.to_string(), value.to_string());
                 stream.write_all(b"OK\n")?;
             }
             Some(command) => {

@@ -14,8 +14,9 @@ impl KVStore {
     pub fn get(&self, key: &str) -> Option<&String> {
         self.store.get(key)
     }
-    pub fn set(&mut self, key: String, value: String) -> Option<String> {
-        self.store.insert(key, value)
+    pub fn set(&mut self, key: String, value: String) -> Result<(), String> {
+        self.store.insert(key, value);
+        Ok(())
     }
 }
 
@@ -46,16 +47,10 @@ mod tests {
     fn test_set() {
         let mut kv = setup();
 
-        assert_eq!(
-            kv.set("key".to_string(), "value".to_string()),
-            Some("value".to_string())
-        );
+        assert_eq!(kv.set("key".to_string(), "value".to_string()), Ok(()));
         assert_eq!(kv.get("key"), Some(&"value".to_string()));
 
-        assert_eq!(
-            kv.set("name".to_string(), "Andrew2".to_string()),
-            Some("Andrew2".to_string())
-        );
+        assert_eq!(kv.set("name".to_string(), "Andrew2".to_string()), Ok(()));
         assert_eq!(kv.get("name"), Some(&"Andrew2".to_string()));
     }
 }
