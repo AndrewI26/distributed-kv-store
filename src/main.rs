@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
+mod kvstore;
 
 fn main() -> std::io::Result<()> {
     let mut port: i16 = 8000;
@@ -29,6 +30,12 @@ fn main() -> std::io::Result<()> {
         if tokens.len() < 2 {
             stream.write_all(format!("Unknown request: {}", request).as_bytes())?;
             return Ok(());
+        }
+
+        match tokens.as_slice() {
+            ["GET", key] => todo!(),
+            ["SET", key, value] => todo!(),
+            _ =>   stream.write_all(format!("ERROR Unknown command: {command}\n").as_bytes())?;,
         }
 
         match tokens.get(0).copied() {
