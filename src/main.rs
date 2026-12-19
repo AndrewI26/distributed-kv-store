@@ -39,10 +39,10 @@ fn main() -> std::io::Result<()> {
             ["GET"] => {
                 stream.write_all(b"ERROR Missing key\n")?;
             }
-            ["SET", key, value] => {
-                store.set(key.to_string(), value.to_string());
-                stream.write_all(b"OK\n")?;
-            }
+            ["SET", key, value] => match store.set(key.to_string(), value.to_string()) {
+                Ok(()) => stream.write_all(b"OK\n")?,
+                Err(_) => stream.write_all(b"ERROR Failed to set value\n")?,
+            },
             ["SET"] => {
                 stream.write_all(b"ERROR Expected key and value\n")?;
             }
