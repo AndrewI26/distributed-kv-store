@@ -31,7 +31,7 @@ fn handle_client(stream: TcpStream, store: &mut KVStore) -> std::io::Result<()> 
 
             ["DELETE", key] => match store.delete(key.to_string()) {
                 Ok(()) => "OK\n".to_string(),
-                Err(KVStoreError::KeyNotFound) => "ERROR Key not found in store".to_string(),
+                Err(KVStoreError::KeyNotFound) => "ERROR Key not found in store\n".to_string(),
             },
 
             ["GET"] => "ERROR Missing key\n".to_string(),

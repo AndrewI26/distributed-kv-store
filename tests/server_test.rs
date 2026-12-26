@@ -65,3 +65,75 @@ fn test_unknown_command() {
         "ERROR Unknown command: INVALID\n"
     );
 }
+
+#[test]
+fn test_delete_existing_key() {
+    let addr = start_test_server();
+    let stream = TcpStream::connect(addr).unwrap();
+    let mut reader = BufReader::new(stream);
+
+    assert_eq!(send_command(&mut reader, "SET name Andrew"), "OK\n");
+    assert_eq!(send_command(&mut reader, "SET color blue"), "OK\n");
+    assert_eq!(send_command(&mut reader, "DELETE name"), "OK\n");
+
+    assert_eq!(send_command(&mut reader, "GET name"), "NOT_FOUND\n");
+    // Other keys are untouched.
+    assert_eq!(send_command(&mut reader, "GET color"), "OK blue\n");
+}
+
+#[test]
+fn test_delete_missing_key() {
+    let addr = start_test_server();
+    let stream = TcpStream::connect(addr).unwrap();
+    let mut reader = BufReader::new(stream);
+
+    assert_eq!(
+        send_command(&mut reader, "DELETE missing"),
+        "ERROR Key not found in store\n"
+    );
+    // The connection is still usable after the error.
+    assert_eq!(send_command(&mut reader, "SET name Andrew"), "OK\n");
+}
+
+#[test]
+fn test_delete_key_twice() {
+    let addr = start_test_server();
+    let stream = TcpStream::connect(addr).unwrap();
+    let mut reader = BufReader::new(stream);
+
+    assert_eq!(send_command(&mut reader, "SET name Andrew"), "OK\n");
+    assert_eq!(send_command(&mut reader, "DELETE name"), "OK\n");
+    assert_eq!(
+        send_command(&mut reader, "DELETE name"),
+        "ERROR Key not found in store\n"
+    );
+}
+
+#[test]
+fn test_set_after_delete() {
+    let addr = start_test_server();
+    let stream = TcpStream::connect(addr).unwrap();
+    let mut reader = BufReader::new(stream);
+
+    assert_eq!(send_command(&mut reader, "SET name Andrew"), "OK\n");
+    assert_eq!(send_command(&mut reader, "DELETE name"), "OK\n");
+    assert_eq!(send_command(&mut reader, "SET name Bob"), "OK\n");
+    assert_eq!(send_command(&mut reader, "GET name"), "OK Bob\n");
+}
+
+#[test]
+fn test_delete_persists_across_connections() {
+    let addr = start_test_server();
+
+    {
+        let stream = TcpStream::connect(&addr).unwrap();
+        let mut reader = BufReader::new(stream);
+        assert_eq!(send_command(&mut reader, "SET name Andrew"), "OK\n");
+        assert_eq!(send_command(&mut reader, "DELETE name"), "OK\n");
+    }
+
+    // The first client has disconnected, so the server can accept another.
+    let stream = TcpStream::connect(&addr).unwrap();
+    let mut reader = BufReader::new(stream);
+    assert_eq!(send_command(&mut reader, "GET name"), "NOT_FOUND\n");
+}
