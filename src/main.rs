@@ -1,4 +1,5 @@
 use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
 
 use distributed_kv_store::{kvstore::KVStore, server};
 
@@ -14,7 +15,7 @@ fn main() -> std::io::Result<()> {
     };
 
     let listener = TcpListener::bind(std::format!("127.0.0.1:{port}"))?;
-    let store = KVStore::from([]);
+    let store = Arc::new(Mutex::new(KVStore::from([])));
 
     server::start_server(listener, store)
 }

@@ -1,6 +1,8 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use distributed_kv_store::kvstore::KVStore;
 use distributed_kv_store::server::start_server;
@@ -10,10 +12,19 @@ fn start_test_server() -> String {
     let addr = listener.local_addr().unwrap().to_string();
 
     thread::spawn(move || {
-        let store = KVStore::from([]);
+        let store = Arc::new(Mutex::new(KVStore::from([])));
         start_server(listener, store).unwrap();
     });
     addr
+}
+
+// Reads time out, so a blocked server fails the test instead of hanging it.
+fn connect(addr: &str) -> BufReader<TcpStream> {
+    let stream = TcpStream::connect(addr).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    BufReader::new(stream)
 }
 
 fn send_command(reader: &mut BufReader<TcpStream>, command: &str) -> String {
@@ -132,13 +143,11 @@ fn test_delete_persists_across_connections() {
         assert_eq!(send_command(&mut reader, "DELETE name"), "OK\n");
     }
 
-    // The first client has disconnected, so the server can accept another.
+    // A new client sees the delete made by the previous one.
     let stream = TcpStream::connect(&addr).unwrap();
     let mut reader = BufReader::new(stream);
     assert_eq!(send_command(&mut reader, "GET name"), "NOT_FOUND\n");
 }
-<<<<<<< Updated upstream
-=======
 
 #[test]
 fn test_idle_client_does_not_block_others() {
@@ -245,4 +254,3 @@ fn test_server_survives_failed_accept() {
     let mut client = connect(&addr);
     assert_eq!(send_command(&mut client, "SET name Andrew"), "OK\n");
 }
->>>>>>> Stashed changes
