@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 
-use crate::kvstore::KVStore;
+use crate::kvstore::{KVStore, KVStoreError};
 
 fn handle_client(stream: TcpStream, store: &mut KVStore) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
@@ -27,6 +27,11 @@ fn handle_client(stream: TcpStream, store: &mut KVStore) -> std::io::Result<()> 
             ["SET", key, value] => match store.set(key.to_string(), value.to_string()) {
                 Ok(()) => "OK\n".to_string(),
                 Err(_) => "ERROR Failed to set value\n".to_string(),
+            },
+
+            ["DELETE", key] => match store.delete(key.to_string()) {
+                Ok(()) => "OK\n".to_string(),
+                Err(KVStoreError::KeyNotFound) => "ERROR Key not found in store".to_string(),
             },
 
             ["GET"] => "ERROR Missing key\n".to_string(),
